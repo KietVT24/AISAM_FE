@@ -1,40 +1,68 @@
-import type { ApiResponse, JwtTokens, User } from "@/types";
+import type {
+  ForgotPasswordPayload,
+  GenericResponse,
+  LoginCredentials,
+  RegisterPayload,
+  ResetPasswordPayload,
+  User,
+} from "@/types";
 import { apiGet, apiPost } from "@/service/api";
-import { clearStoredTokens, persistTokens } from "@/service/api-client";
-
-export interface LoginCredentials {
-  email: string;
-  password: string;
-}
-
-interface LoginResponse {
-  tokens: JwtTokens;
-  user: User;
-}
-
-interface LogoutResponse {
-  message: string;
-}
 
 const authRoutes = {
-  login: "/auth/login",
-  logout: "/auth/logout",
-  profile: "/auth/me",
+  login: "/api/auth/login",
+  register: "/api/auth/register",
+  logout: "/api/auth/logout",
+  currentUser: "/api/auth/me",
+  forgotPassword: "/api/auth/forgot-password",
+  resetPassword: "/api/auth/reset-password",
 };
 
-export async function login(credentials: LoginCredentials): Promise<LoginResponse> {
-  const response = await apiPost<ApiResponse<LoginResponse>>(authRoutes.login, credentials);
-  persistTokens(response.data.tokens);
+export async function login(credentials: LoginCredentials): Promise<User> {
+  const response = await apiPost<GenericResponse<User>>(
+    authRoutes.login,
+    credentials,
+  );
+
   return response.data;
 }
 
-export async function logout(): Promise<string> {
-  const response = await apiPost<ApiResponse<LogoutResponse>>(authRoutes.logout, {});
-  clearStoredTokens();
-  return response.data.message;
+export async function register(payload: RegisterPayload): Promise<User> {
+  const response = await apiPost<GenericResponse<User>>(
+    authRoutes.register,
+    payload,
+  );
+
+  return response.data;
+}
+
+export async function logout(): Promise<void> {
+  await apiPost<GenericResponse<null>>(authRoutes.logout, {});
 }
 
 export async function fetchCurrentUser(): Promise<User> {
-  const response = await apiGet<ApiResponse<User>>(authRoutes.profile);
+  const response = await apiGet<GenericResponse<User>>(authRoutes.currentUser);
+
   return response.data;
+}
+
+export async function forgotPassword(
+  payload: ForgotPasswordPayload,
+): Promise<string> {
+  const response = await apiPost<GenericResponse<null>>(
+    authRoutes.forgotPassword,
+    payload,
+  );
+
+  return response.message;
+}
+
+export async function resetPassword(
+  payload: ResetPasswordPayload,
+): Promise<string> {
+  const response = await apiPost<GenericResponse<null>>(
+    authRoutes.resetPassword,
+    payload,
+  );
+
+  return response.message;
 }

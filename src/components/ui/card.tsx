@@ -13,20 +13,33 @@ interface CardSectionProps {
 
 export function Card({ children, className }: CardProps) {
   return (
-    <div className={cn("overflow-hidden rounded-3xl border border-slate-800/80 bg-slate-900/90 shadow-lg shadow-slate-950/20", className)}>
+    <div
+      className={cn(
+        "overflow-hidden rounded-lg border border-[var(--outline-variant)] bg-white shadow-sm",
+        className,
+      )}
+    >
       {children}
     </div>
   );
 }
 
 export function CardHeader({ children, className }: CardSectionProps) {
-  return <div className={cn("border-b border-slate-800/80 px-6 py-5", className)}>{children}</div>;
+  return (
+    <div className={cn("border-b border-[var(--outline-variant)] px-6 py-5", className)}>
+      {children}
+    </div>
+  );
 }
 
 export function CardContent({ children, className }: CardSectionProps) {
-  return <div className={cn("px-6 py-5 text-slate-300", className)}>{children}</div>;
+  return <div className={cn("px-6 py-5", className)}>{children}</div>;
 }
 
 export function CardFooter({ children, className }: CardSectionProps) {
-  return <div className={cn("border-t border-slate-800/80 px-6 py-4", className)}>{children}</div>;
+  return (
+    <div className={cn("border-t border-[var(--outline-variant)] px-6 py-4", className)}>
+      {children}
+    </div>
+  );
 }

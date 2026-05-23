@@ -10,10 +10,11 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const variantStyles: Record<ButtonVariant, string> = {
   primary:
-    "bg-sky-500 text-slate-950 hover:bg-sky-400 focus-visible:outline-sky-300",
+    "bg-[var(--color-primary)] text-white hover:bg-[var(--color-primary-container)] focus-visible:outline-[var(--color-primary)]",
   secondary:
-    "border border-slate-700 bg-slate-900 text-slate-100 hover:border-slate-500 hover:bg-slate-800",
-  ghost: "bg-transparent text-slate-100 hover:bg-white/5",
+    "border border-[var(--outline-variant)] bg-white text-[var(--foreground)] hover:border-[var(--color-primary)]",
+  ghost:
+    "bg-transparent text-[var(--foreground)] hover:bg-[var(--surface-container-low)]",
 };
 
 export function Button({
@@ -29,13 +30,13 @@ export function Button({
       type="button"
       disabled={disabled || isLoading}
       className={cn(
-        "inline-flex items-center justify-center rounded-full px-5 py-3 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60",
+        "inline-flex h-11 items-center justify-center rounded-lg px-5 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60",
         variantStyles[variant],
         className,
       )}
       {...props}
     >
-      {isLoading ? "Loading..." : children}
+      {isLoading ? "Đang xử lý..." : children}
     </button>
   );
 }

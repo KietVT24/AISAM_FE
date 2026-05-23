@@ -1,0 +1,2155 @@
+{
+  "meta": {
+    "project": "AISAM — Social Media Management & AI Ad Platform",
+    "tech": ".NET 8 / ASP.NET Core / EF Core / PostgreSQL / JWT",
+    "baseUrl": "api/",
+    "responseWrapper": "GenericResponse<T>",
+    "generatedAt": "2026-05-17T20:33:40+07:00"
+  },
+
+  "genericResponseSchema": {
+    "success": "bool",
+    "message": "string",
+    "statusCode": "int (HTTP)",
+    "data": "T — payload varies per endpoint",
+    "error": { "errorCode": "string?", "errorMessage": "string", "stackTrace": "string?", "validationErrors": "Dictionary<string,List<string>>?" },
+    "timestamp": "datetime (UTC)"
+  },
+
+  "modules": {
+
+    "auth": {
+      "description": "Xác thực người dùng — đăng ký, đăng nhập, JWT refresh, đăng xuất, Phiên bản active, đổi mật khẩu.",
+      "baseRoute": "api/auth",
+      "endpoints": [
+        {
+          "method": "POST",
+          "path": "/register",
+          "authRequired": false,
+          "description": "Đăng ký tài khoản mới",
+          "request": {
+            "Email": "string (required, email)",
+            "Password": "string (required, min 8 chars)",
+            "ConfirmPassword": "string (required, == Password)",
+            "FullName": "string (optional, max 255)"
+          },
+          "responseData": {
+            "TokenResponse": {
+              "AccessToken": "string",
+              "RefreshToken": "string",
+              "ExpiresAt": "datetime (UTC)",
+              "TokenType": "Bearer",
+              "User": {
+                "Id": "Guid",
+                "Email": "string",
+                "FullName": "string?",
+                "Role": "User | Vendor | Admin",
+                "IsEmailVerified": "bool",
+                "CreatedAt": "datetime (UTC)",
+                "LastLoginAt": "datetime?"
+              }
+            }
+          }
+        },
+        {
+          "method": "POST",
+          "path": "/login",
+          "authRequired": false,
+          "description": "Đăng nhập bằng email & mật khẩu",
+          "request": {
+            "Email": "string (required, email)",
+            "Password": "string (required)"
+          },
+          "responseData": { "TokenResponse": "same as /register" }
+        },
+        {
+          "method": "POST",
+          "path": "/google",
+          "authRequired": false,
+          "description": "Đăng nhập bằng Google OAuth (IdToken từ frontend)",
+          "request": {
+            "IdToken": "string (required)"
+          },
+          "responseData": "TokenResponse same as /register"
+        },
+        {
+          "method": "POST",
+          "path": "/refresh",
+          "authRequired": false,
+          "description": "Làm mới access token bằng refresh token",
+          "request": {
+            "RefreshToken": "string (required)"
+          },
+          "responseData": "TokenResponse same as /register"
+        },
+        {
+          "method": "POST",
+          "path": "/logout",
+          "authRequired": true,
+          "description": "Đăng xuất một phiên bản",
+          "request": {
+            "RefreshToken": "string? (optional)"
+          },
+          "responseData": null,
+          "successMessage": "Logout successful"
+        },
+        {
+          "method": "POST",
+          "path": "/logout-all",
+          "authRequired": true,
+          "description": "Đăng xuất tất cả phiên bản",
+          "request": {},
+          "responseData": null,
+          "successMessage": "All sessions logged out successfully"
+        },
+        {
+          "method": "GET",
+          "path": "/sessions",
+          "authRequired": true,
+          "description": "Lấy danh sách phiên bản đang active",
+          "request": {},
+          "responseData": [
+            {
+              "Id": "Guid",
+              "CreatedAt": "datetime (UTC)",
+              "ExpiresAt": "datetime (UTC)",
+              "UserAgent": "string?",
+              "IpAddress": "string?",
+              "IsActive": "bool"
+            }
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/change-password",
+          "authRequired": true,
+          "description": "Đổi mật khẩu khi đã đăng nhập",
+          "request": {
+            "CurrentPassword": "string (required)",
+            "NewPassword": "string (required, min 8 chars)",
+            "ConfirmPassword": "string (required, == NewPassword)"
+          },
+          "responseData": null,
+          "successMessage": "Password changed successfully. Please login again."
+        },
+        {
+          "method": "GET",
+          "path": "/me",
+          "authRequired": true,
+          "description": "Lấy thông tin user hiện tại từ JWT claims",
+          "request": {},
+          "responseData": {
+            "Id": "Guid",
+            "Email": "string",
+            "fullName": "string",
+            "role": "User | Vendor | Admin"
+          }
+        },
+        {
+          "method": "POST",
+          "path": "/forgot-password",
+          "authRequired": false,
+          "description": "Yêu cầu gửi email đặt lại mật khẩu",
+          "request": { "Email": "string (required)" },
+          "responseData": null,
+          "successMessage": "If the email exists, a password reset link has been sent"
+        },
+        {
+          "method": "POST",
+          "path": "/reset-password",
+          "authRequired": false,
+          "description": "Đặt lại mật khẩu với token nhận được qua email",
+          "request": {
+            "Token": "string (required, reset token)",
+            "Email": "string (required)",
+            "NewPassword": "string (required, min 8 chars)",
+            "ConfirmPassword": "string (required, == NewPassword)"
+          },
+          "responseData": null,
+          "successMessage": "Password reset successfully. Please login with your new password."
+        },
+        {
+          "method": "POST",
+          "path": "/change-password-with-token",
+          "authRequired": false,
+          "description": "Đổi mật khẩu trực tiếp dùng token reset (alias /reset-password)",
+          "request": {
+            "Token": "string (required, reset token)",
+            "Email": "string (required)",
+            "NewPassword": "string (required)",
+            "ConfirmPassword": "string (required)"
+          },
+          "responseData": null
+        },
+        {
+          "method": "GET",
+          "path": "/verify-email",
+          "authRequired": false,
+          "description": "Xác minh email với token",
+          "request": { "token": "string (query param, required)" },
+          "responseData": null,
+          "successMessage": "Email verified successfully. You can now login."
+        },
+        {
+          "method": "POST",
+          "path": "/verify-email/resend",
+          "authRequired": false,
+          "description": "Gửi lại email xác minh",
+          "request": { "Email": "string (required)" },
+          "responseData": null,
+          "successMessage": "If the email exists and is not verified, a verification email has been sent"
+        }
+      ]
+    },
+
+    "account": {
+      "description": "Quản lý tài khoản người dùng — xem profile, danh sách user có phân trang.",
+      "baseRoute": "api/users",
+      "endpoints": [
+        {
+          "method": "GET",
+          "path": "/profile/me",
+          "authRequired": true,
+          "description": "Lấy thông tin profile user đang đăng nhập",
+          "request": {},
+          "responseData": {
+            "Id": "Guid",
+            "Email": "string",
+            "Role": "User | Vendor | Admin",
+            "CreatedAt": "datetime (UTC)",
+            "SocialAccounts": [
+              {
+                "Id": "Guid",
+                "ProfileId": "Guid",
+                "Provider": "Facebook | Google | ...",
+                "ProviderUserId": "string",
+                "AccessToken": "string",
+                "IsActive": "bool",
+                "ExpiresAt": "datetime?",
+                "CreatedAt": "datetime",
+                "UpdatedAt": "datetime",
+                "Targets": "see nav.socialAccount.dto.socialAccount"
+              }
+            ]
+          }
+        },
+        {
+          "method": "GET",
+          "path": "?page=1&pageSize=10&searchTerm=&sortBy=&sortDescending=false",
+          "authRequired": true,
+          "description": "Lấy danh sách user có phân trang, tìm kiếm, sắp xếp",
+          "queryParams": {
+            "page": "int, default 1",
+            "pageSize": "int, default 10",
+            "searchTerm": "string, optional",
+            "sortBy": "string, optional",
+            "sortDescending": "bool, default false"
+          },
+          "responseData": {
+            "Data": [
+              {
+                "Id": "Guid",
+                "Email": "string",
+                "CreatedAt": "datetime",
+                "SocialAccountsCount": "int"
+              }
+            ],
+            "TotalCount": "int",
+            "Page": "int",
+            "PageSize": "int",
+            "TotalPages": "int",
+            "HasNextPage": "bool",
+            "HasPreviousPage": "bool"
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/{id}",
+          "authRequired": true,
+          "description": "Lấy thông tin chi tiết một user (Admin only)",
+          "request": { "id": "Guid (path)" },
+          "responseData": {
+            "Id": "Guid",
+            "Email": "string",
+            "CreatedAt": "datetime",
+            "SocialAccountsCount": "int"
+          }
+        }
+      ]
+    },
+
+    "profile": {
+      "description": "Quản lý Profile (Profile là thực thể business/team của một user). Lưu tên, loại, trạng thái, avatar.",
+      "baseRoute": "api/profiles",
+      "endpoints": [
+        {
+          "method": "GET",
+          "path": "/user/{userId}",
+          "authRequired": true,
+          "description": "Lấy danh sách profiles của user",
+          "request": { "userId": "Guid (path)" },
+          "responseData": [
+            {
+              "Id": "Guid",
+              "UserId": "Guid",
+              "Name": "string",
+              "ProfileType": "Free | Basic | Pro | Enterprise",
+              "SubscriptionId": "Guid?",
+              "CompanyName": "string?",
+              "Bio": "string?",
+              "AvatarUrl": "string?",
+              "Status": "Active | Inactive | Suspended",
+              "CreatedAt": "datetime",
+              "UpdatedAt": "datetime",
+              "IsOwner": "bool",
+              "MemberRole": "string?"
+            }
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/{id}",
+          "authRequired": true,
+          "description": "Lấy profile theo Id",
+          "request": { "id": "Guid (path)" },
+          "responseData": "ProfileResponseDto"
+        },
+        {
+          "method": "POST",
+          "path": "/user/{userId}",
+          "authRequired": true,
+          "description": "Tạo profile mới (multipart/form-data)",
+          "request": {
+            "ProfileName": "string (required)",
+            "ProfileType": "Free | Basic | Pro (required)",
+            "ProfileDescription": "string?",
+            "LogoUrl": "IFormFile?",
+            "IsActive": "bool"
+          },
+          "responseData": "ProfileResponseDto"
+        },
+        {
+          "method": "PUT",
+          "path": "/{id}",
+          "authRequired": true,
+          "description": "Cập nhật profile (multipart/form-data)",
+          "request": {
+            "Name": "string?",
+            "ProfileType": "Free | Basic | Pro?",
+            "Description": "string?",
+            "Logo": "IFormFile?",
+            "Active": "bool?"
+          },
+          "responseData": "ProfileResponseDto"
+        },
+        {
+          "method": "DELETE",
+          "path": "/{id}",
+          "authRequired": true,
+          "description": "Xóa profile (soft delete)",
+          "request": {},
+          "responseData": null
+        },
+        {
+          "method": "PATCH",
+          "path": "/{id}/restore",
+          "authRequired": true,
+          "description": "Khôi phục profile đã xóa",
+          "request": {},
+          "responseData": "ProfileResponseDto"
+        }
+      ]
+    },
+
+    "calendar": {
+      "description": "Content Calendar — lên lịch xuất bản nội dung một lần hoặc lặp lại. Quản lý schedule, update, xóa.",
+      "baseRoute": "api/content-calendar",
+      "endpoints": [
+        {
+          "method": "GET",
+          "path": "/upcoming?limit=50&brandId=",
+          "authRequired": true,
+          "description": "Lấy danh sách bài đã lên lịch sắp xuất bản",
+          "queryParams": {
+            "limit": "int, default 50",
+            "brandId": "Guid? — chỉ lấy lịch của brand đó"
+          },
+          "responseData": [
+            {
+              "Id": "Guid",
+              "ContentId": "Guid",
+              "ContentTitle": "string",
+              "BrandId": "Guid",
+              "BrandName": "string",
+              "ScheduledDate": "datetime (UTC)",
+              "ScheduledTime": "TimeSpan?",
+              "Timezone": "string (default UTC)",
+              "Status": "scheduled | published | cancelled",
+              "IntegrationIds": "Guid[]",
+              "CreatedAt": "datetime",
+              "UpdatedAt": "datetime"
+            }
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/team/{teamId}?limit=50",
+          "authRequired": true,
+          "description": "Lấy lịch theo team",
+          "request": { "teamId": "Guid (path)" },
+          "queryParams": { "limit": "int, default 50" },
+          "responseData": [
+            {
+              "Id": "Guid",
+              "ContentId": "Guid",
+              "ContentTitle": "string",
+              "BrandId": "Guid",
+              "BrandName": "string",
+              "ScheduledDate": "datetime",
+              "ScheduledTime": "TimeSpan?",
+              "Timezone": "string",
+              "Status": "scheduled | published | cancelled",
+              "IntegrationIds": "Guid[]",
+              "CreatedAt": "datetime",
+              "UpdatedAt": "datetime"
+            }
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/schedule/{contentId}",
+          "authRequired": true,
+          "description": "Lên lịch đăng nội dung một lần",
+          "request": {
+            "ScheduledDate": "datetime (required, ngày đăng)",
+            "ScheduledTime": "TimeSpan (required, giờ đăng)",
+            "Timezone": "string (default UTC)",
+            "IntegrationIds": "Guid[] (danh sách social integration để đăng qua)"
+          },
+          "responseData": {
+            "Id": "Guid",
+            "ContentId": "Guid",
+            "ContentTitle": "string",
+            "BrandId": "Guid",
+            "BrandName": "string",
+            "ScheduledDate": "datetime",
+            "ScheduledTime": "TimeSpan?",
+            "Timezone": "string",
+            "Status": "scheduled | published | cancelled",
+            "IntegrationIds": "Guid[]",
+            "CreatedAt": "datetime",
+            "UpdatedAt": "datetime"
+          }
+        },
+        {
+          "method": "POST",
+          "path": "/schedule-recurring/{contentId}",
+          "authRequired": true,
+          "description": "Lên lịch đăng nội dung lặp lại",
+          "request": {
+            "StartDate": "datetime (required, ngày bắt đầu lặp)",
+            "ScheduledTime": "TimeSpan (required, giờ đăng)",
+            "Timezone": "string (default UTC)",
+            "RepeatType": "None | Daily | Weekly | Monthly",
+            "RepeatInterval": "int (default 1, mỗi N kỳ)",
+            "RepeatUntil": "datetime? (tùy chọn, ngày kết thúc lặp)",
+            "IntegrationIds": "Guid[]"
+          },
+          "responseData": {
+            "Id": "Guid",
+            "ContentId": "Guid",
+            "ContentTitle": "string",
+            "BrandId": "Guid",
+            "BrandName": "string",
+            "ScheduledDate": "datetime",
+            "ScheduledTime": "TimeSpan?",
+            "Timezone": "string",
+            "Status": "scheduled | published | cancelled",
+            "IntegrationIds": "Guid[]",
+            "CreatedAt": "datetime",
+            "UpdatedAt": "datetime"
+          }
+        },
+        {
+          "method": "DELETE",
+          "path": "/schedule/{scheduleId}",
+          "authRequired": true,
+          "description": "Hủy một lịch đăng",
+          "request": { "scheduleId": "Guid (path)" },
+          "responseData": null,
+          "successMessage": "Schedule cancelled successfully"
+        },
+        {
+          "method": "PUT",
+          "path": "/schedule/{scheduleId}",
+          "authRequired": true,
+          "description": "Cập nhật ngày giờ của lịch đăng",
+          "request": {
+            "ScheduledDate": "datetime (required)",
+            "ScheduledTime": "TimeSpan? (optional)"
+          },
+          "responseData": null,
+          "successMessage": "Schedule updated successfully"
+        }
+      ],
+      "contentCalendarModelFields": {
+        "model": "Data.Model.ContentCalendar",
+        "fields": {
+          "Id": "Guid",
+          "ContentId": "Guid",
+          "ScheduledDate": "datetime",
+          "ScheduledTime": "TimeSpan?",
+          "Timezone": "string (max 50, default UTC)",
+          "RepeatType": "None | Daily | Weekly | Monthly (default None)",
+          "RepeatInterval": "int (default 1)",
+          "RepeatUntil": "datetime?",
+          "NextScheduledDate": "datetime?",
+          "IntegrationIds": "string (JSON array of Guid)",
+          "ProfileId": "Guid",
+          "IsActive": "bool (default true)",
+          "IsDeleted": "bool (default false)",
+          "CreatedAt": "datetime",
+          "UpdatedAt": "datetime",
+          "Content": "Content (nav prop)",
+          "Profile": "Profile (nav prop)"
+        },
+        "statusLogic": "scheduled nếu UTC >= now; published nếu UTC <= now; cancelled nếu isDeleted hoặc !isActive"
+      }
+    },
+
+    "dashboard": {
+      "description": "Dashboard trả về các con số thống kê tổng quát của workspace.",
+      "baseRoute": "api/dashboard",
+      "endpoints": [
+        {
+          "method": "GET",
+          "path": "/stats?teamId=",
+          "authRequired": true,
+          "description": "Lấy thống kê tổng quan. Nếu cung cấp teamId thì thống kê theo team, không cung cấp thì lấy toàn profile.",
+          "queryParams": {
+            "teamId": "Guid? — nếu có, thống kê theo team đó"
+          },
+          "responseData": {
+            "TeamsCount": "int",
+            "BrandsCount": "int",
+            "PendingApprovalsCount": "int",
+            "TotalContents": "int",
+            "MembersCount": "int",
+            "ScheduledPostsCount": "int (hiện luôn 0 — chưa đếm)"
+          }
+        }
+      ]
+    },
+
+    "home": {
+      "description": "Không có controller Home ở backend. Trang chủ/giao diện landing được xử lý hết ở frontend. Không có API endpoint riêng.",
+      "baseRoute": "—",
+      "endpoints": [],
+      "note": "Backend không có HomeController. UI tab Home có thể gọi Auth /me hoặc Dashboard /stats làm dữ liệu chào mừng."
+    },
+
+    "navigation": {
+      "description": "Quản lý Tài khoản mạng xã hội (Facebook, Google…) — xem accounts có sẵn, link page/target, xem ad accounts Facebook. Đây là module Navigation trên UI.",
+      "baseRoute": "api/social/accounts",
+      "endpoints": [
+        {
+          "method": "GET",
+          "path": "/{socialAccountId}/available-targets",
+          "authRequired": true,
+          "description": "Lấy danh sách trang/target có sẵn của một tài khoản mạng xã hội (ví dụ: page Facebook) để người dùng có thể link",
+          "request": { "socialAccountId": "Guid (path)" },
+          "responseData": {
+            "Targets": [
+              {
+                "ProviderTargetId": "string",
+                "Name": "string",
+                "Type": "string (ex: PAGE)",
+                "Category": "string?",
+                "ProfilePictureUrl": "string?",
+                "IsActive": "bool"
+              }
+            ]
+          }
+        },
+        {
+          "method": "POST",
+          "path": "/{socialAccountId}/link-targets",
+          "authRequired": true,
+          "description": "Link các trang đã chọn vào tài khoản mạng xã hội",
+          "request": {
+            "ProfileId": "Guid (tự động set từ header)",
+            "Provider": "string (ex: Facebook)",
+            "ProviderTargetIds": "string[] (danh sách ID trang cần link)",
+            "BrandId": "Guid (thương hiệu gắn với)"
+          },
+          "responseData": "SocialAccountDto"
+        },
+        {
+          "method": "DELETE",
+          "path": "/unlink/{socialAccountId}",
+          "authRequired": true,
+          "description": "Hủy liên kết tài khoản mạng xã hội khỏi profile",
+          "request": { "socialAccountId": "Guid (path)" },
+          "responseData": { "success": "bool", "Message": "string" }
+        },
+        {
+          "method": "DELETE",
+          "path": "/unlink-target/{socialIntegrationId}",
+          "authRequired": true,
+          "description": "Hủy liên kết một trang/page cụ thể",
+          "request": { "socialIntegrationId": "Guid (path)" },
+          "responseData": { "success": "bool", "Message": "string" }
+        },
+        {
+          "method": "GET",
+          "path": "/me",
+          "authRequired": true,
+          "description": "Lấy tất cả tài khoản mạng xã hội đã linked của user hiện tại",
+          "request": {},
+          "responseData": [
+            {
+              "Id": "Guid",
+              "ProfileId": "Guid",
+              "Provider": "Facebook | Google | ...",
+              "ProviderUserId": "string",
+              "AccessToken": "string",
+              "IsActive": "bool",
+              "ExpiresAt": "datetime?",
+              "CreatedAt": "datetime",
+              "UpdatedAt": "datetime",
+              "Targets": [
+                {
+                  "Id": "Guid",
+                  "ProviderTargetId": "string",
+                  "Name": "string",
+                  "Type": "string",
+                  "Category": "string?",
+                  "ProfilePictureUrl": "string?",
+                  "IsActive": "bool"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/user/{profileId}",
+          "authRequired": false,
+          "description": "Lấy danh sách tài khoản mạng xã hội theo profileId",
+          "request": { "profileId": "Guid (path)" },
+          "responseData": [
+            {
+              "Id": "Guid",
+              "ProfileId": "Guid",
+              "Provider": "string",
+              "ProviderUserId": "string",
+              "AccessToken": "string",
+              "IsActive": "bool",
+              "ExpiresAt": "datetime?",
+              "CreatedAt": "datetime",
+              "UpdatedAt": "datetime",
+              "Targets": [
+                {
+                  "Id": "Guid",
+                  "ProviderTargetId": "string",
+                  "Name": "string",
+                  "Type": "string",
+                  "Category": "string?",
+                  "ProfilePictureUrl": "string?",
+                  "IsActive": "bool"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/{socialAccountId}/linked-targets",
+          "authRequired": true,
+          "description": "Lấy danh sách trang/page đã được link cho một tài khoản",
+          "request": { "socialAccountId": "Guid (path)" },
+          "responseData": [
+            {
+              "Id": "Guid",
+              "ProviderTargetId": "string",
+              "Name": "string",
+              "Type": "string",
+              "Category": "string?",
+              "ProfilePictureUrl": "string?",
+              "IsActive": "bool"
+            }
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/me/accounts-with-targets",
+          "authRequired": true,
+          "description": "Lấy tất cả tài khoản kèm danh sách trang đã link (dùng để hiển thị navigation sidebar)",
+          "request": {},
+          "responseData": [
+            {
+              "SocialAccount": {
+                "Id": "Guid",
+                "ProfileId": "Guid",
+                "Provider": "string",
+                "ProviderUserId": "string",
+                "AccessToken": "string",
+                "IsActive": "bool",
+                "ExpiresAt": "datetime?",
+                "CreatedAt": "datetime",
+                "UpdatedAt": "datetime"
+              },
+              "Targets": [ { "Id": "Guid", "ProviderTargetId": "string", "Name": "string", "Type": "string", "Category": "string?", "ProfilePictureUrl": "string?", "IsActive": "bool" } ]
+            }
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/{socialAccountId}/ad-accounts",
+          "authRequired": true,
+          "description": "Lấy danh sách Facebook Ad Account của một tài khoản social",
+          "request": { "socialAccountId": "Guid (path)" },
+          "responseData": [
+            {
+              "Id": "string (Facebook Ad Account ID)",
+              "Name": "string",
+              "AccountId": "string",
+              "Currency": "string",
+              "Timezone": "string",
+              "Status": "string"
+            }
+          ]
+        }
+      ],
+      "dtos": {
+        "socialAccount": {
+          "id": "Guid",
+          "profileId": "Guid",
+          "provider": "string (ex: Facebook)",
+          "providerUserId": "string",
+          "accessToken": "string",
+          "isActive": "bool",
+          "expiresAt": "datetime?",
+          "createdAt": "datetime",
+          "updatedAt": "datetime",
+          "targets": [
+            {
+              "id": "Guid",
+              "providerTargetId": "string",
+              "name": "string",
+              "type": "string",
+              "category": "string?",
+              "profilePictureUrl": "string?",
+              "isActive": "bool"
+            }
+          ]
+        },
+        "socialTarget": {
+          "id": "Guid",
+          "providerTargetId": "string",
+          "name": "string",
+          "type": "string",
+          "category": "string?",
+          "profilePictureUrl": "string?",
+          "isActive": "bool"
+        },
+        "availableTarget": {
+          "providerTargetId": "string",
+          "name": "string",
+          "type": "string",
+          "category": "string?",
+          "profilePictureUrl": "string?",
+          "isActive": "bool"
+        },
+        "socialAccountWithTargets": {
+          "socialAccount": "same as socialAccount",
+          "targets": ["...same as socialTarget"]
+        },
+        "adAccount": {
+          "id": "string (Facebook Ad Account ID)",
+          "name": "string",
+          "accountId": "string",
+          "currency": "string",
+          "timezone": "string",
+          "status": "string"
+        }
+      }
+    },
+
+    "adminTools": {
+      "description": "Admin tools for seeding demo users and adjusting system data.",
+      "baseRoute": "api/admin-tools",
+      "endpoints": [
+        {
+          "method": "POST",
+          "path": "/seed-demo-user",
+          "authRequired": false,
+          "description": "Tạo người dùng demo và lưu các dữ liệu mẫu vào hệ thống.",
+          "request": {
+            "Email": "string",
+            "FullName": "string",
+            "Password": "string",
+            "Plan": "SubscriptionPlanEnum",
+            "ProfileType": "ProfileTypeEnum",
+            "CompanyName": "string?",
+            "CreateOrder": "bool",
+            "Amount": "decimal?",
+            "CreatedAt": "datetime?"
+          },
+          "responseData": { "Id": "Guid", "Email": "string", "FullName": "string" }
+        },
+        {
+          "method": "POST",
+          "path": "/update-payment-method",
+          "authRequired": false,
+          "description": "Cập nhật phương thức và mã giao dịch của một payment record.",
+          "request": {
+            "PaymentId": "Guid",
+            "NewMethod": "string",
+            "NewTransactionId": "string?"
+          },
+          "responseData": { "success": "bool", "Message": "string" }
+        },
+        {
+          "method": "POST",
+          "path": "/update-profile-status",
+          "authRequired": false,
+          "description": "Cập nhật trạng thái của profile.",
+          "request": {
+            "ProfileId": "Guid",
+            "NewStatus": "ProfileStatusEnum"
+          },
+          "responseData": { "success": "bool", "Message": "string" }
+        },
+        {
+          "method": "POST",
+          "path": "/update-subscription-plan",
+          "authRequired": false,
+          "description": "Cập nhật gói subscription của người dùng trong hệ thống.",
+          "request": {
+            "SubscriptionId": "Guid",
+            "NewPlan": "SubscriptionPlanEnum"
+          },
+          "responseData": { "success": "bool", "Message": "string" }
+        },
+        {
+          "method": "POST",
+          "path": "/seed-batch-users",
+          "authRequired": false,
+          "description": "Tạo nhiều người dùng demo từ danh sách payload.",
+          "request": {
+            "Users": "[{ Email: string, FullName: string, CompanyName: string? }]",
+            "Plan": "SubscriptionPlanEnum",
+            "ProfileType": "ProfileTypeEnum",
+            "CreateOrder": "bool",
+            "Amount": "decimal",
+            "CreatedAt": "datetime?"
+          },
+          "responseData": { "CreatedCount": "int" }
+        }
+      ]
+    },
+
+    "auth": {
+      "description": "Authentication and user session management.",
+      "baseRoute": "api/auth",
+      "endpoints": [
+        {
+          "method": "POST",
+          "path": "/register",
+          "authRequired": false,
+          "description": "Đăng ký user mới.",
+          "request": { "Email": "string", "Password": "string", "FullName": "string" },
+          "responseData": { "success": "bool", "message": "string" }
+        },
+        {
+          "method": "POST",
+          "path": "/login",
+          "authRequired": false,
+          "description": "Đăng nhập và nhận token.",
+          "request": { "Email": "string", "Password": "string" },
+          "responseData": { "accessToken": "string", "refreshToken": "string", "expiresIn": "int" }
+        },
+        {
+          "method": "POST",
+          "path": "/google",
+          "authRequired": false,
+          "description": "Login bằng Google.",
+          "request": { "IdToken": "string" },
+          "responseData": { "accessToken": "string", "refreshToken": "string" }
+        },
+        {
+          "method": "POST",
+          "path": "/refresh",
+          "authRequired": false,
+          "description": "Refresh JWT token.",
+          "request": { "RefreshToken": "string" },
+          "responseData": { "accessToken": "string", "refreshToken": "string", "expiresIn": "int" }
+        },
+        {
+          "method": "POST",
+          "path": "/logout",
+          "authRequired": true,
+          "description": "Logout của phiên hiện tại.",
+          "request": { "RefreshToken": "string?" },
+          "responseData": { "success": "bool" }
+        },
+        {
+          "method": "POST",
+          "path": "/logout-all",
+          "authRequired": true,
+          "description": "Logout tất cả phiên của user.",
+          "request": {},
+          "responseData": { "success": "bool" }
+        },
+        {
+          "method": "GET",
+          "path": "/me",
+          "authRequired": true,
+          "description": "Lấy thông tin user hiện tại từ token.",
+          "request": {},
+          "responseData": { "id": "string", "email": "string", "fullName": "string", "role": "string" }
+        },
+        {
+          "method": "POST",
+          "path": "/change-password",
+          "authRequired": true,
+          "description": "Đổi mật khẩu khi đã đăng nhập.",
+          "request": { "CurrentPassword": "string?", "NewPassword": "string" },
+          "responseData": { "success": "bool" }
+        },
+        {
+          "method": "POST",
+          "path": "/forgot-password",
+          "authRequired": false,
+          "description": "Yêu cầu reset password qua email.",
+          "request": { "Email": "string" },
+          "responseData": { "success": "bool" }
+        },
+        {
+          "method": "POST",
+          "path": "/reset-password",
+          "authRequired": false,
+          "description": "Đặt lại password bằng token.",
+          "request": { "Token": "string", "Password": "string" },
+          "responseData": { "success": "bool" }
+        },
+        {
+          "method": "GET",
+          "path": "/verify-email?token=",
+          "authRequired": false,
+          "description": "Xác thực email bằng token.",
+          "request": { "token": "string (query)" },
+          "responseData": { "success": "bool" }
+        },
+        {
+          "method": "POST",
+          "path": "/verify-email/resend",
+          "authRequired": false,
+          "description": "Gửi lại email xác thực.",
+          "request": { "Email": "string" },
+          "responseData": { "success": "bool" }
+        }
+      ]
+    },
+
+    "brand": {
+      "description": "Quản lý thương hiệu (brands).",
+      "baseRoute": "api/brands",
+      "endpoints": [
+        {
+          "method": "GET",
+          "path": "/{id}",
+          "authRequired": true,
+          "description": "Lấy brand theo ID.",
+          "request": { "id": "Guid (path)" },
+          "responseData": { "Id": "Guid", "Name": "string", "Description": "string?", "LogoUrl": "string?", "Slogan": "string?", "TargetAudience": "string?", "ProfileId": "Guid?", "ProductsCount": "int", "ContentsCount": "int" }
+        },
+        {
+          "method": "GET",
+          "path": "?page=1&pageSize=10&searchTerm=&sortBy=&sortDescending=false&teamId=",
+          "authRequired": true,
+          "description": "Lấy danh sách brands của profile hiện tại có phân trang.",
+          "queryParams": {
+            "page": "int",
+            "pageSize": "int",
+            "searchTerm": "string?",
+            "sortBy": "string?",
+            "sortDescending": "bool",
+            "teamId": "Guid?"
+          },
+          "responseData": { "Data": "BrandResponseDto[]", "TotalCount": "int", "Page": "int", "PageSize": "int" }
+        },
+        {
+          "method": "GET",
+          "path": "/team",
+          "authRequired": true,
+          "description": "Lấy brands mà user tham gia theo team membership.",
+          "request": {},
+          "responseData": { "Data": "BrandResponseDto[]", "TotalCount": "int" }
+        },
+        {
+          "method": "GET",
+          "path": "/team/{teamId}",
+          "authRequired": true,
+          "description": "Lấy brands của một team cụ thể.",
+          "request": { "teamId": "Guid (path)" },
+          "responseData": "BrandResponseDto[]"
+        },
+        {
+          "method": "POST",
+          "path": "",
+          "authRequired": true,
+          "description": "Tạo brand mới.",
+          "request": { "Name": "string", "Description": "string?", "LogoUrl": "string?", "Slogan": "string?", "Usp": "string?", "TargetAudience": "string?", "ProfileId": "Guid?" },
+          "responseData": "BrandResponseDto"
+        },
+        {
+          "method": "PUT",
+          "path": "/{id}",
+          "authRequired": true,
+          "description": "Cập nhật brand.",
+          "request": { "id": "Guid (path)", "Name": "string?", "Description": "string?", "LogoUrl": "string?", "Slogan": "string?", "Usp": "string?", "TargetAudience": "string?", "ProfileId": "Guid?" },
+          "responseData": "BrandResponseDto"
+        },
+        {
+          "method": "DELETE",
+          "path": "/{id}",
+          "authRequired": true,
+          "description": "Xóa mềm brand.",
+          "request": { "id": "Guid (path)" },
+          "responseData": { "success": "bool" }
+        },
+        {
+          "method": "POST",
+          "path": "/{id}/restore",
+          "authRequired": true,
+          "description": "Khôi phục brand đã xóa mềm.",
+          "request": { "id": "Guid (path)" },
+          "responseData": { "success": "bool" }
+        }
+      ]
+    },
+
+    "content": {
+      "description": "Quản lý nội dung: tạo, cập nhật, gửi phê duyệt, đăng, nhân bản, xóa mềm, khôi phục.",
+      "baseRoute": "api/content",
+      "endpoints": [
+        {
+          "method": "POST",
+          "path": "",
+          "authRequired": true,
+          "description": "Tạo nội dung mới.",
+          "request": {
+            "ProfileId": "Guid",
+            "BrandId": "Guid",
+            "ProductId": "Guid?",
+            "AdType": "AdTypeEnum",
+            "Title": "string?",
+            "TextContent": "string",
+            "ImageUrl": "string?",
+            "VideoUrl": "string?",
+            "StyleDescription": "string?",
+            "ContextDescription": "string?",
+            "RepresentativeCharacter": "string?",
+            "PublishImmediately": "bool",
+            "IntegrationId": "Guid?"
+          },
+          "responseData": "ContentResponseDto"
+        },
+        {
+          "method": "POST",
+          "path": "/{contentId}/submit",
+          "authRequired": true,
+          "description": "Gửi nội dung đi phê duyệt.",
+          "request": { "contentId": "Guid (path)" },
+          "responseData": "ApprovalResponseDto"
+        },
+        {
+          "method": "POST",
+          "path": "/{contentId}/publish/{integrationId}",
+          "authRequired": true,
+          "description": "Đăng nội dung lên một social integration.",
+          "request": { "contentId": "Guid (path)", "integrationId": "Guid (path)" },
+          "responseData": "PublishResultDto"
+        },
+        {
+          "method": "POST",
+          "path": "/{contentId}/clone",
+          "authRequired": true,
+          "description": "Nhân bản nội dung thành một draft mới.",
+          "request": { "contentId": "Guid (path)" },
+          "responseData": "ContentResponseDto"
+        },
+        {
+          "method": "DELETE",
+          "path": "/{contentId}",
+          "authRequired": true,
+          "description": "Xóa mềm nội dung.",
+          "request": { "contentId": "Guid (path)" },
+          "responseData": { "success": "bool" }
+        },
+        {
+          "method": "POST",
+          "path": "/{contentId}/restore",
+          "authRequired": true,
+          "description": "Khôi phục nội dung đã xóa mềm.",
+          "request": { "contentId": "Guid (path)" },
+          "responseData": { "success": "bool" }
+        },
+        {
+          "method": "PUT",
+          "path": "/{contentId}",
+          "authRequired": true,
+          "description": "Cập nhật nội dung.",
+          "request": {
+            "Title": "string?",
+            "TextContent": "string?",
+            "AdType": "AdTypeEnum?",
+            "ProductId": "Guid?",
+            "ImageUrl": "string?",
+            "VideoUrl": "string?",
+            "StyleDescription": "string?",
+            "ContextDescription": "string?",
+            "RepresentativeCharacter": "string?",
+            "Status": "ContentStatusEnum?"
+          },
+          "responseData": "ContentResponseDto"
+        },
+        {
+          "method": "GET",
+          "path": "/{contentId}",
+          "authRequired": true,
+          "description": "Lấy nội dung theo ID.",
+          "request": { "contentId": "Guid (path)" },
+          "responseData": "ContentResponseDto"
+        },
+        {
+          "method": "GET",
+          "path": "?brandId=&page=1&pageSize=10&searchTerm=&sortBy=&sortDescending=false&adType=&onlyDeleted=false&status=",
+          "authRequired": true,
+          "description": "Lấy danh sách nội dung theo brand hoặc tất cả nội dung nếu không có brandId.",
+          "queryParams": {
+            "brandId": "Guid?",
+            "page": "int",
+            "pageSize": "int",
+            "searchTerm": "string?",
+            "sortBy": "string?",
+            "sortDescending": "bool",
+            "adType": "AdTypeEnum?",
+            "onlyDeleted": "bool",
+            "status": "ContentStatusEnum?"
+          },
+          "responseData": "PagedResult<ContentResponseDto>"
+        }
+      ]
+    },
+
+    "approval": {
+      "description": "Quản lý phê duyệt nội dung.",
+      "baseRoute": "api/approvals",
+      "endpoints": [
+        {
+          "method": "GET",
+          "path": "/pending",
+          "authRequired": true,
+          "description": "Lấy danh sách pending approvals của user hiện tại.",
+          "queryParams": { "page": "int", "pageSize": "int" },
+          "responseData": "PagedResult<ApprovalResponseDto>"
+        },
+        {
+          "method": "POST",
+          "path": "",
+          "authRequired": true,
+          "description": "Tạo yêu cầu phê duyệt mới.",
+          "request": { "ContentId": "Guid", "ApproverId": "Guid", "Notes": "string?" },
+          "responseData": "ApprovalResponseDto"
+        },
+        {
+          "method": "GET",
+          "path": "/{id}",
+          "authRequired": true,
+          "description": "Lấy duyệt duyệt theo ID.",
+          "request": { "id": "Guid (path)" },
+          "responseData": "ApprovalResponseDto"
+        },
+        {
+          "method": "PUT",
+          "path": "/{id}",
+          "authRequired": true,
+          "description": "Cập nhật approval.",
+          "request": { "Status": "ContentStatusEnum", "Notes": "string?" },
+          "responseData": "ApprovalResponseDto"
+        },
+        {
+          "method": "POST",
+          "path": "/{id}/approve",
+          "authRequired": true,
+          "description": "Phê duyệt nội dung.",
+          "request": { "Notes": "string?" },
+          "responseData": "ApprovalResponseDto"
+        },
+        {
+          "method": "POST",
+          "path": "/{id}/reject",
+          "authRequired": true,
+          "description": "Từ chối nội dung.",
+          "request": { "Notes": "string?" },
+          "responseData": "ApprovalResponseDto"
+        },
+        {
+          "method": "GET",
+          "path": "/content/{contentId}",
+          "authRequired": true,
+          "description": "Lấy approval theo contentId.",
+          "request": { "contentId": "Guid (path)" },
+          "responseData": "ApprovalResponseDto[]"
+        },
+        {
+          "method": "GET",
+          "path": "/approver/{approverId}",
+          "authRequired": true,
+          "description": "Lấy approvals theo approverId.",
+          "request": { "approverId": "Guid (path)" },
+          "responseData": "ApprovalResponseDto[]"
+        },
+        {
+          "method": "GET",
+          "path": "?page=1&pageSize=10&searchTerm=&sortBy=&sortDescending=true&status=&contentId=&approverId=&onlyDeleted=false",
+          "authRequired": true,
+          "description": "Lấy approvals phân trang với lọc.",
+          "queryParams": {
+            "page": "int",
+            "pageSize": "int",
+            "searchTerm": "string?",
+            "sortBy": "string?",
+            "sortDescending": "bool",
+            "status": "ContentStatusEnum?",
+            "contentId": "Guid?",
+            "approverId": "Guid?",
+            "onlyDeleted": "bool"
+          },
+          "responseData": "PagedResult<ApprovalResponseDto>"
+        },
+        {
+          "method": "DELETE",
+          "path": "/{id}",
+          "authRequired": true,
+          "description": "Xóa mềm approval.",
+          "request": { "id": "Guid (path)" },
+          "responseData": "bool"
+        },
+        {
+          "method": "POST",
+          "path": "/{id}/restore",
+          "authRequired": true,
+          "description": "Khôi phục approval đã xóa mềm.",
+          "request": { "id": "Guid (path)" },
+          "responseData": "bool"
+        },
+        {
+          "method": "GET",
+          "path": "/content/{contentId}/pending",
+          "authRequired": true,
+          "description": "Kiểm tra nội dung có pending approval hay không.",
+          "request": { "contentId": "Guid (path)" },
+          "responseData": "bool"
+        },
+        {
+          "method": "GET",
+          "path": "/pending/count",
+          "authRequired": true,
+          "description": "Đếm số approval đang chờ của user.",
+          "request": {},
+          "responseData": "int"
+        }
+      ]
+    },
+
+    "posts": {
+      "description": "Quản lý bài đăng đã tạo.",
+      "baseRoute": "api/posts",
+      "endpoints": [
+        {
+          "method": "GET",
+          "path": "?brandId=&page=1&pageSize=20&status=",
+          "authRequired": true,
+          "description": "Lấy danh sách bài đăng phân trang.",
+          "queryParams": { "brandId": "Guid?", "page": "int", "pageSize": "int", "status": "ContentStatusEnum?" },
+          "responseData": "PagedResult<PostListItemDto>"
+        },
+        {
+          "method": "GET",
+          "path": "/{postId}",
+          "authRequired": true,
+          "description": "Lấy thông tin post theo ID.",
+          "request": { "postId": "Guid (path)" },
+          "responseData": "PostListItemDto"
+        },
+        {
+          "method": "DELETE",
+          "path": "/{postId}",
+          "authRequired": true,
+          "description": "Xóa post.",
+          "request": { "postId": "Guid (path)" },
+          "responseData": { "success": "bool" }
+        }
+      ]
+    },
+
+    "products": {
+      "description": "Quản lý products liên quan đến thương hiệu.",
+      "baseRoute": "api/products",
+      "endpoints": [
+        {
+          "method": "GET",
+          "path": "/{id}",
+          "authRequired": true,
+          "description": "Lấy product theo ID.",
+          "request": { "id": "Guid (path)" },
+          "responseData": "ProductResponseDto"
+        },
+        {
+          "method": "GET",
+          "path": "?brandId=&page=1&pageSize=10",
+          "authRequired": true,
+          "description": "Lấy danh sách products theo brand và phân trang.",
+          "queryParams": { "brandId": "Guid?", "page": "int", "pageSize": "int" },
+          "responseData": "PagedResult<ProductResponseDto>"
+        },
+        {
+          "method": "POST",
+          "path": "",
+          "authRequired": true,
+          "description": "Tạo product mới (multipart/form-data).",
+          "request": { "BrandId": "Guid", "Name": "string", "Description": "string?", "Price": "decimal?", "ImageFiles": "IFormFile[]" },
+          "responseData": "ProductResponseDto"
+        },
+        {
+          "method": "PUT",
+          "path": "/{id}",
+          "authRequired": true,
+          "description": "Cập nhật product (multipart/form-data).",
+          "request": { "id": "Guid (path)", "BrandId": "Guid?", "Name": "string?", "Description": "string?", "Price": "decimal?", "ImageFiles": "IFormFile[]?" },
+          "responseData": "ProductResponseDto"
+        },
+        {
+          "method": "DELETE",
+          "path": "/{id}",
+          "authRequired": true,
+          "description": "Xóa mềm product.",
+          "request": { "id": "Guid (path)" },
+          "responseData": { "success": "bool" }
+        },
+        {
+          "method": "POST",
+          "path": "/{id}/restore",
+          "authRequired": true,
+          "description": "Khôi phục product đã xóa mềm.",
+          "request": { "id": "Guid (path)" },
+          "responseData": { "success": "bool" }
+        }
+      ]
+    },
+
+    "socialAuth": {
+      "description": "OAuth link and callback for social providers.",
+      "baseRoute": "api/social-auth",
+      "endpoints": [
+        {
+          "method": "GET",
+          "path": "/{provider}?state=",
+          "authRequired": true,
+          "description": "Lấy URL xác thực OAuth cho provider.",
+          "request": { "provider": "string (path)", "state": "string? (query)" },
+          "responseData": "AuthUrlResponse"
+        },
+        {
+          "method": "POST",
+          "path": "/{provider}/callback",
+          "authRequired": true,
+          "description": "Xử lý callback OAuth và liên kết tài khoản social.",
+          "request": { "provider": "string (path)", "Code": "string", "State": "string?" },
+          "responseData": { "SocialAccount": "object", "AvailableTargets": "object[]", "Message": "string", "IsReAuth": "bool" }
+        }
+      ]
+    },
+
+    "socialIntegrations": {
+      "description": "Quản lý social integrations và liên kết ad account.",
+      "baseRoute": "api/social/integrations",
+      "endpoints": [
+        {
+          "method": "GET",
+          "path": "/brand/{brandId}",
+          "authRequired": true,
+          "description": "Lấy social integrations theo brand.",
+          "request": { "brandId": "Guid (path)" },
+          "responseData": "SocialIntegrationDto[]"
+        },
+        {
+          "method": "POST",
+          "path": "/{socialIntegrationId}/link-ad-account",
+          "authRequired": true,
+          "description": "Liên kết ad account vào social integration.",
+          "request": { "socialIntegrationId": "Guid (path)", "AdAccountId": "string" },
+          "responseData": { "success": "bool", "Message": "string" }
+        }
+      ]
+    },
+
+    "storage": {
+      "description": "Storage API cho upload/download/list/remove và signed/public URL.",
+      "baseRoute": "api/storage",
+      "endpoints": [
+        {
+          "method": "POST",
+          "path": "/{bucket}/upload",
+          "authRequired": false,
+          "description": "Upload file bằng multipart/form-data.",
+          "request": { "bucket": "DefaultBucketEnum (path)", "file": "IFormFile" },
+          "responseData": { "FileName": "string", "Url": "string" }
+        },
+        {
+          "method": "GET",
+          "path": "/{bucket}/download?fileName=",
+          "authRequired": false,
+          "description": "Download file từ bucket.",
+          "request": { "bucket": "DefaultBucketEnum (path)", "fileName": "string (query)" },
+          "responseData": "binary stream"
+        },
+        {
+          "method": "GET",
+          "path": "/{bucket}/files?page=1&pageSize=10&searchTerm=&sortBy=&sortDescending=false&path=",
+          "authRequired": false,
+          "description": "Liệt kê file trong bucket có phân trang và search.",
+          "queryParams": { "bucket": "DefaultBucketEnum (path)", "page": "int", "pageSize": "int", "searchTerm": "string?", "sortBy": "string?", "sortDescending": "bool", "path": "string?" },
+          "responseData": "PagedResult<FileDto>"
+        },
+        {
+          "method": "DELETE",
+          "path": "/{bucket}/files",
+          "authRequired": false,
+          "description": "Xóa danh sách file trong bucket.",
+          "request": { "bucket": "DefaultBucketEnum (path)", "fileNames": "string[]" },
+          "responseData": { "success": "bool" }
+        },
+        {
+          "method": "GET",
+          "path": "/{bucket}/signed-url?fileName=&expires=3600",
+          "authRequired": false,
+          "description": "Tạo signed URL cho file.",
+          "request": { "bucket": "DefaultBucketEnum (path)", "fileName": "string (query)", "expires": "int" },
+          "responseData": "SignedUrlResponse"
+        },
+        {
+          "method": "GET",
+          "path": "/{bucket}/public-url?fileName=",
+          "authRequired": false,
+          "description": "Lấy public URL tĩnh cho file.",
+          "request": { "bucket": "DefaultBucketEnum (path)", "fileName": "string (query)" },
+          "responseData": "PublicUrlResponse"
+        }
+      ]
+    },
+
+    "team": {
+      "description": "Quản lý team, quyền, brand assignment và thống kê.",
+      "baseRoute": "api/team",
+      "endpoints": [
+        {
+          "method": "POST",
+          "path": "",
+          "authRequired": true,
+          "description": "Tạo team mới.",
+          "request": { "Name": "string", "Description": "string?", "BrandIds": "Guid[]?" },
+          "responseData": "TeamResponse"
+        },
+        {
+          "method": "GET",
+          "path": "/{id}",
+          "authRequired": true,
+          "description": "Lấy team theo ID.",
+          "request": { "id": "Guid (path)" },
+          "responseData": "TeamResponse"
+        },
+        {
+          "method": "GET",
+          "path": "/vendor/{vendorId}",
+          "authRequired": true,
+          "description": "Lấy team theo vendor.",
+          "request": { "vendorId": "Guid (path)" },
+          "responseData": "TeamResponse[]"
+        },
+        {
+          "method": "PUT",
+          "path": "/{id}",
+          "authRequired": true,
+          "description": "Cập nhật thông tin team.",
+          "request": { "Name": "string", "Description": "string?", "Status": "TeamStatusEnum?" },
+          "responseData": "TeamResponse"
+        },
+        {
+          "method": "DELETE",
+          "path": "/{id}",
+          "authRequired": true,
+          "description": "Xóa team.",
+          "request": { "id": "Guid (path)" },
+          "responseData": "bool"
+        },
+        {
+          "method": "GET",
+          "path": "/{teamId}/members",
+          "authRequired": true,
+          "description": "Lấy thành viên của team.",
+          "request": { "teamId": "Guid (path)" },
+          "responseData": "TeamMemberResponseDto[]"
+        },
+        {
+          "method": "GET",
+          "path": "/{teamId}/me/permissions",
+          "authRequired": true,
+          "description": "Lấy quyền của user hiện tại trong team.",
+          "request": { "teamId": "Guid (path)" },
+          "responseData": "string[]"
+        },
+        {
+          "method": "POST",
+          "path": "/{id}/brands",
+          "authRequired": true,
+          "description": "Gán brands cho team.",
+          "request": { "BrandIds": "Guid[]" },
+          "responseData": "bool"
+        },
+        {
+          "method": "DELETE",
+          "path": "/{id}/brands",
+          "authRequired": true,
+          "description": "Hủy gán brand khỏi team.",
+          "request": { "BrandId": "Guid" },
+          "responseData": "bool"
+        },
+        {
+          "method": "POST",
+          "path": "/{id}/restore",
+          "authRequired": true,
+          "description": "Khôi phục team đã xóa mềm.",
+          "request": { "id": "Guid (path)" },
+          "responseData": "bool"
+        },
+        {
+          "method": "GET",
+          "path": "/user-teams",
+          "authRequired": true,
+          "description": "Lấy team mà user đang tham gia.",
+          "request": {},
+          "responseData": "TeamResponse[]"
+        },
+        {
+          "method": "GET",
+          "path": "/{teamId}/stats",
+          "authRequired": true,
+          "description": "Lấy thống kê tổng quan cho team.",
+          "request": { "teamId": "Guid (path)" },
+          "responseData": "TeamStatsResponse"
+        }
+      ]
+    },
+
+    "teamMembers": {
+      "description": "Quản lý thành viên team.",
+      "baseRoute": "api/team-members",
+      "endpoints": [
+        {
+          "method": "GET",
+          "path": "/{id}",
+          "authRequired": true,
+          "description": "Lấy chi tiết team member.",
+          "request": { "id": "Guid (path)" },
+          "responseData": "TeamMemberResponseDto"
+        },
+        {
+          "method": "POST",
+          "path": "",
+          "authRequired": true,
+          "description": "Tạo team member.",
+          "request": { "TeamId": "Guid", "UserId": "Guid", "Role": "string", "Permissions": "string[]?" },
+          "responseData": "TeamMemberResponseDto"
+        },
+        {
+          "method": "PUT",
+          "path": "/{id}",
+          "authRequired": true,
+          "description": "Cập nhật team member.",
+          "request": { "Role": "string?", "Permissions": "string[]?", "IsActive": "bool?" },
+          "responseData": "TeamMemberResponseDto"
+        },
+        {
+          "method": "DELETE",
+          "path": "/{id}",
+          "authRequired": true,
+          "description": "Xóa team member.",
+          "request": { "id": "Guid (path)" },
+          "responseData": { "success": "bool" }
+        }
+      ]
+    },
+
+    "conversations": {
+      "description": "Quản lý cuộc trò chuyện và chat history.",
+      "baseRoute": "api/conversations",
+      "endpoints": [
+        {
+          "method": "GET",
+          "path": "?page=1&pageSize=10&searchTerm=&sortBy=&sortDescending=false",
+          "authRequired": true,
+          "description": "Lấy danh sách conversations của user.",
+          "queryParams": { "page": "int", "pageSize": "int", "searchTerm": "string?", "sortBy": "string?", "sortDescending": "bool" },
+          "responseData": "PagedResult<ConversationResponseDto>"
+        },
+        {
+          "method": "GET",
+          "path": "/{id}",
+          "authRequired": true,
+          "description": "Lấy chi tiết conversation.",
+          "request": { "id": "Guid (path)" },
+          "responseData": "ConversationDetailDto"
+        },
+        {
+          "method": "DELETE",
+          "path": "/{id}",
+          "authRequired": true,
+          "description": "Xóa conversation.",
+          "request": { "id": "Guid (path)" },
+          "responseData": { "success": "bool" }
+        }
+      ]
+    },
+
+    "gemini": {
+      "description": "AI content generation và chat bằng Gemini.",
+      "baseRoute": "api/ai",
+      "endpoints": [
+        {
+          "method": "POST",
+          "path": "/generate-draft",
+          "authRequired": false,
+          "description": "Tạo draft và generate nội dung AI.",
+          "request": { "UserId": "Guid", "BrandId": "Guid", "ProductId": "Guid?", "AdType": "AdTypeEnum", "Title": "string?", "AIGenerationPrompt": "string", "ImageUrl": "string?", "VideoUrl": "string?" },
+          "responseData": "AiGenerationResponse"
+        },
+        {
+          "method": "POST",
+          "path": "/improve/{contentId}",
+          "authRequired": false,
+          "description": "Cải thiện nội dung hiện có bằng AI.",
+          "request": { "contentId": "Guid (path)", "Content": "string" },
+          "responseData": "AiGenerationResponse"
+        },
+        {
+          "method": "POST",
+          "path": "/approve/{aiGenerationId}",
+          "authRequired": false,
+          "description": "Phê duyệt AI generation và sao chép vào content.",
+          "request": { "aiGenerationId": "Guid (path)" },
+          "responseData": "ContentResponseDto"
+        },
+        {
+          "method": "GET",
+          "path": "/generations/{contentId}",
+          "authRequired": false,
+          "description": "Lấy các AI generation của một content.",
+          "request": { "contentId": "Guid (path)" },
+          "responseData": "AiGenerationDto[]"
+        },
+        {
+          "method": "POST",
+          "path": "/chat",
+          "authRequired": false,
+          "description": "Chat với AI để tạo/gợi ý nội dung.",
+          "request": { "UserId": "Guid", "ProfileId": "Guid", "BrandId": "Guid?", "ProductId": "Guid?", "AdType": "AdTypeEnum", "Message": "string", "ConversationId": "Guid?" },
+          "responseData": "ChatResponse"
+        }
+      ]
+    },
+
+    "payment": {
+      "description": "Thanh toán, subscription và webhooks.",
+      "baseRoute": "api/payment",
+      "endpoints": [
+        {
+          "method": "POST",
+          "path": "/create-checkout-link",
+          "authRequired": true,
+          "description": "Tạo liên kết checkout PayOS.",
+          "request": { "Amount": "decimal", "Currency": "string", "SubscriptionPlanId": "int", "Description": "string?" },
+          "responseData": "PayOSCheckoutResponse"
+        },
+        {
+          "method": "POST",
+          "path": "/confirm/{orderCode}",
+          "authRequired": true,
+          "description": "Xác nhận thanh toán sau khi checkout.",
+          "request": { "orderCode": "long (path)" },
+          "responseData": "PaymentResponseDto"
+        },
+        {
+          "method": "POST",
+          "path": "/subscription",
+          "authRequired": true,
+          "description": "Tạo subscription mới.",
+          "request": { "ProfileId": "Guid", "Plan": "SubscriptionPlanEnum", "IsRecurring": "bool" },
+          "responseData": "SubscriptionResponseDto"
+        },
+        {
+          "method": "GET",
+          "path": "/subscription/{id}",
+          "authRequired": true,
+          "description": "Lấy subscription theo ID.",
+          "request": { "id": "Guid (path)" },
+          "responseData": "SubscriptionResponseDto"
+        },
+        {
+          "method": "GET",
+          "path": "/subscription/active",
+          "authRequired": true,
+          "description": "Lấy subscription đang hoạt động của profile hiện tại.",
+          "request": {},
+          "responseData": "SubscriptionResponseDto"
+        },
+        {
+          "method": "GET",
+          "path": "/subscriptions",
+          "authRequired": true,
+          "description": "Lấy danh sách subscription của user.",
+          "request": {},
+          "responseData": "SubscriptionResponseDto[]"
+        },
+        {
+          "method": "DELETE",
+          "path": "/subscription/{id}",
+          "authRequired": true,
+          "description": "Hủy subscription.",
+          "request": { "id": "Guid (path)" },
+          "responseData": "bool"
+        },
+        {
+          "method": "PUT",
+          "path": "/subscription/change-plan",
+          "authRequired": true,
+          "description": "Đổi gói subscription.",
+          "request": { "PlanId": "SubscriptionPlanEnum", "BillingCycle": "string", "Immediate": "bool" },
+          "responseData": "SubscriptionResponseDto"
+        },
+        {
+          "method": "GET",
+          "path": "/history",
+          "authRequired": true,
+          "description": "Lấy lịch sử thanh toán của user.",
+          "request": {},
+          "responseData": "PaymentResponseDto[]"
+        },
+        {
+          "method": "POST",
+          "path": "/webhook",
+          "authRequired": false,
+          "description": "Nhận PayOS webhook (raw JSON body và header x-api-validate-signature).",
+          "request": { "body": "raw JSON", "x-api-validate-signature": "string (header)" },
+          "responseData": "200 OK / 400 BadRequest"
+        },
+        {
+          "method": "GET",
+          "path": "/admin/all",
+          "authRequired": true,
+          "description": "Admin: lấy mọi payment.",
+          "request": {},
+          "responseData": "PaymentResponseDto[]"
+        },
+        {
+          "method": "GET",
+          "path": "/admin/subscriptions",
+          "authRequired": true,
+          "description": "Admin: lấy mọi subscription.",
+          "request": {},
+          "responseData": "SubscriptionResponseDto[]"
+        },
+        {
+          "method": "GET",
+          "path": "/admin/user/{userId}/payments",
+          "authRequired": true,
+          "description": "Admin: lấy payment của user.",
+          "request": { "userId": "Guid (path)" },
+          "responseData": "PaymentResponseDto[]"
+        },
+        {
+          "method": "GET",
+          "path": "/admin/user/{userId}/subscriptions",
+          "authRequired": true,
+          "description": "Admin: lấy subscription của user.",
+          "request": { "userId": "Guid (path)" },
+          "responseData": "SubscriptionResponseDto[]"
+        }
+      ]
+    },
+
+    "adCampaigns": {
+      "description": "Quản lý Ad Campaigns.",
+      "baseRoute": "api/ad-campaigns",
+      "endpoints": [
+        {
+          "method": "POST",
+          "path": "",
+          "authRequired": true,
+          "description": "Tạo campaign mới.",
+          "request": { "BrandId": "Guid", "AdAccountId": "string", "Name": "string", "Objective": "string", "Budget": "decimal", "StartDate": "datetime?", "EndDate": "datetime?" },
+          "responseData": "AdCampaignResponse"
+        },
+        {
+          "method": "GET",
+          "path": "?brandId=&teamId=&page=1&pageSize=20",
+          "authRequired": true,
+          "description": "Lấy danh sách campaign phân trang.",
+          "queryParams": { "brandId": "Guid?", "teamId": "Guid?", "page": "int", "pageSize": "int" },
+          "responseData": "PagedResult<AdCampaignResponse>"
+        },
+        {
+          "method": "GET",
+          "path": "/{campaignId}",
+          "authRequired": true,
+          "description": "Lấy campaign theo ID.",
+          "request": { "campaignId": "Guid (path)" },
+          "responseData": "AdCampaignResponse"
+        },
+        {
+          "method": "DELETE",
+          "path": "/{campaignId}",
+          "authRequired": true,
+          "description": "Xóa campaign.",
+          "request": { "campaignId": "Guid (path)" },
+          "responseData": { "success": "bool" }
+        }
+      ]
+    },
+
+    "adSets": {
+      "description": "Quản lý Ad Sets.",
+      "baseRoute": "api/ad-sets",
+      "endpoints": [
+        {
+          "method": "POST",
+          "path": "",
+          "authRequired": true,
+          "description": "Tạo ad set mới.",
+          "request": { "CampaignId": "Guid", "Name": "string", "Targeting": "string", "DailyBudget": "decimal", "StartDate": "datetime?", "EndDate": "datetime?" },
+          "responseData": "AdSetResponse"
+        },
+        {
+          "method": "GET",
+          "path": "/campaign/{campaignId}",
+          "authRequired": true,
+          "description": "Lấy ad sets cho campaign.",
+          "request": { "campaignId": "Guid (path)" },
+          "responseData": "AdSetResponse[]"
+        },
+        {
+          "method": "GET",
+          "path": "/{adSetId}",
+          "authRequired": true,
+          "description": "Lấy ad set theo ID.",
+          "request": { "adSetId": "Guid (path)" },
+          "responseData": "AdSetResponse"
+        },
+        {
+          "method": "PUT",
+          "path": "/{adSetId}/status",
+          "authRequired": true,
+          "description": "Cập nhật trạng thái ad set.",
+          "request": { "AdSetId": "Guid", "Status": "string" },
+          "responseData": { "success": "bool" }
+        },
+        {
+          "method": "DELETE",
+          "path": "/{adSetId}",
+          "authRequired": true,
+          "description": "Xóa ad set.",
+          "request": { "adSetId": "Guid (path)" },
+          "responseData": { "success": "bool" }
+        }
+      ]
+    },
+
+    "adCreatives": {
+      "description": "Quản lý Ad Creatives.",
+      "baseRoute": "api/ad-creatives",
+      "endpoints": [
+        {
+          "method": "POST",
+          "path": "",
+          "authRequired": true,
+          "description": "Tạo ad creative từ content (deprecated).",
+          "request": { "ContentId": "Guid", "AdAccountId": "string", "CallToAction": "string?" },
+          "responseData": "AdCreativeResponse"
+        },
+        {
+          "method": "POST",
+          "path": "/from-content",
+          "authRequired": true,
+          "description": "Tạo ad creative từ content với link.",
+          "request": { "ContentId": "Guid", "AdAccountId": "string", "CallToAction": "string", "LinkUrl": "string", "AdName": "string?" },
+          "responseData": "AdCreativeResponse"
+        },
+        {
+          "method": "POST",
+          "path": "/from-facebook-post",
+          "authRequired": true,
+          "description": "Tạo ad creative từ Facebook post.",
+          "request": { "AdAccountId": "string", "FacebookPostId": "string", "CallToAction": "string", "LinkUrl": "string", "BrandId": "Guid", "AdName": "string?" },
+          "responseData": "AdCreativeResponse"
+        },
+        {
+          "method": "GET",
+          "path": "/{creativeId}",
+          "authRequired": true,
+          "description": "Lấy ad creative theo ID.",
+          "request": { "creativeId": "Guid (path)" },
+          "responseData": "AdCreativeResponse"
+        },
+        {
+          "method": "GET",
+          "path": "/content/{contentId}",
+          "authRequired": true,
+          "description": "Lấy ad creative theo content ID.",
+          "request": { "contentId": "Guid (path)" },
+          "responseData": "AdCreativeResponse"
+        },
+        {
+          "method": "GET",
+          "path": "?adSetId=&page=1&pageSize=20&search=&type=&sortBy=&sortOrder=",
+          "authRequired": true,
+          "description": "Liệt kê ad creatives theo ad set.",
+          "queryParams": { "adSetId": "Guid?", "page": "int", "pageSize": "int", "search": "string?", "type": "string?", "sortBy": "string?", "sortOrder": "string?" },
+          "responseData": "PagedResult<AdCreativeResponse>"
+        },
+        {
+          "method": "GET",
+          "path": "/{creativeId}/previews?adFormat=DESKTOP_FEED_STANDARD",
+          "authRequired": true,
+          "description": "Lấy preview HTML của ad creative.",
+          "request": { "creativeId": "Guid (path)", "adFormat": "string (query)" },
+          "responseData": "string"
+        },
+        {
+          "method": "GET",
+          "path": "/facebook/posts?brandId=&pageId=&limit=50",
+          "authRequired": true,
+          "description": "Lấy Facebook posts khả dụng cho brand.",
+          "queryParams": { "brandId": "Guid", "pageId": "string?", "limit": "int" },
+          "responseData": "FacebookPostDetails[]"
+        }
+      ]
+    },
+
+    "ads": {
+      "description": "Quản lý Ads và báo cáo.",
+      "baseRoute": "api/ads",
+      "endpoints": [
+        {
+          "method": "POST",
+          "path": "",
+          "authRequired": true,
+          "description": "Tạo ad mới.",
+          "request": { "AdSetId": "Guid", "CreativeId": "Guid", "Status": "string?" },
+          "responseData": "AdResponse"
+        },
+        {
+          "method": "GET",
+          "path": "?campaignId=&brandId=&page=1&pageSize=20",
+          "authRequired": true,
+          "description": "Lấy danh sách ads.",
+          "queryParams": { "campaignId": "Guid?", "brandId": "Guid?", "page": "int", "pageSize": "int" },
+          "responseData": "PagedResult<AdResponse>"
+        },
+        {
+          "method": "GET",
+          "path": "/{adId}",
+          "authRequired": true,
+          "description": "Lấy ad theo ID.",
+          "request": { "adId": "Guid (path)" },
+          "responseData": "AdResponse"
+        },
+        {
+          "method": "GET",
+          "path": "/{adId}/previews?adFormat=DESKTOP_FEED_STANDARD",
+          "authRequired": true,
+          "description": "Lấy preview HTML của ad.",
+          "request": { "adId": "Guid (path)", "adFormat": "string (query)" },
+          "responseData": "string"
+        },
+        {
+          "method": "PUT",
+          "path": "/{adId}/status",
+          "authRequired": true,
+          "description": "Cập nhật trạng thái ad.",
+          "request": { "AdId": "Guid", "Status": "string" },
+          "responseData": { "success": "bool" }
+        },
+        {
+          "method": "DELETE",
+          "path": "/{adId}",
+          "authRequired": true,
+          "description": "Xóa ad.",
+          "request": { "adId": "Guid (path)" },
+          "responseData": { "success": "bool" }
+        },
+        {
+          "method": "POST",
+          "path": "/{adId}/pull-reports",
+          "authRequired": true,
+          "description": "Lấy báo cáo hiệu suất của ad.",
+          "request": { "adId": "Guid (path)" },
+          "responseData": "AdPerformanceResponse"
+        }
+      ]
+    },
+
+    "notification": {
+      "description": "Quản lý thông báo — xem chi tiết, danh sách có phân trang, đánh dấu đã đọc, đánh dấu tất cả đã đọc, đếm chưa đọc.",
+      "baseRoute": "api/notifications",
+      "enums": {
+        "NotificationTypeEnum": {
+          "ApprovalNeeded": 0,
+          "PostScheduled": 1,
+          "PerformanceAlert": 2,
+          "AiSuggestion": 3,
+          "SystemUpdate": 4
+        }
+      },
+      "endpoints": [
+        {
+          "method": "GET",
+          "path": "/{id}",
+          "authRequired": true,
+          "description": "Lấy chi tiết một thông báo",
+          "request": { "id": "Guid (path)" },
+          "responseData": {
+            "Id": "Guid",
+            "ProfileId": "Guid",
+            "Title": "string",
+            "Message": "string",
+            "Type": "ApprovalNeeded | PostScheduled | PerformanceAlert | AiSuggestion | SystemUpdate",
+            "TargetId": "Guid?",
+            "TargetType": "string?",
+            "IsRead": "bool",
+            "IsDeleted": "bool",
+            "CreatedAt": "datetime",
+            "UserEmail": "string"
+          }
+        },
+        {
+          "method": "GET",
+          "path": "?unread=false&page=1&pageSize=10&searchTerm=&sortBy=&sortDescending=false",
+          "authRequired": true,
+          "description": "Lấy danh sách thông báo có phân trang, lọc chưa đọc",
+          "queryParams": {
+            "unread": "bool (default false)",
+            "page": "int, default 1",
+            "pageSize": "int, default 10",
+            "searchTerm": "string, optional",
+            "sortBy": "string, optional",
+            "sortDescending": "bool, default false"
+          },
+          "responseData": {
+            "Data": [
+              {
+                "Id": "Guid",
+                "Title": "string",
+                "Message": "string",
+                "Type": "ApprovalNeeded | PostScheduled | PerformanceAlert | AiSuggestion | SystemUpdate",
+                "IsRead": "bool",
+                "CreatedAt": "datetime",
+                "UserEmail": "string"
+              }
+            ],
+            "TotalCount": "int",
+            "Page": "int",
+            "PageSize": "int",
+            "TotalPages": "int",
+            "HasNextPage": "bool",
+            "HasPreviousPage": "bool"
+          }
+        },
+        {
+          "method": "POST",
+          "path": "/{id}/read",
+          "authRequired": true,
+          "description": "Đánh dấu một thông báo đã đọc",
+          "request": { "id": "Guid (path)" },
+          "responseData": true
+        },
+        {
+          "method": "POST",
+          "path": "/read/all",
+          "authRequired": true,
+          "description": "Đánh dấu tất cả thông báo của profile hiện tại đã đọc",
+          "request": {},
+          "responseData": "int (số thông báo được đánh dấu)"
+        },
+        {
+          "method": "GET",
+          "path": "/unread/count",
+          "authRequired": true,
+          "description": "Đếm số thông báo chưa đọc",
+          "request": {},
+          "responseData": "int"
+        }
+      ],
+      "createRequestPayload": {
+        "UserId": "Guid",
+        "Type": "ApprovalNeeded | PostScheduled | PerformanceAlert | AiSuggestion | SystemUpdate",
+        "Title": "string",
+        "Message": "string",
+        "Data": "string? (JSON metadata)"
+      },
+      "systemCreateRequestPayload": {
+        "TargetRole": "User | Vendor | Admin",
+        "Type": "ApprovalNeeded | PostScheduled | PerformanceAlert | AiSuggestion | SystemUpdate",
+        "TitleTemplate": "string",
+        "MessageTemplate": "string",
+        "TargetId": "Guid?",
+        "TargetType": "string?",
+        "ContentId": "Guid?",
+        "BrandId": "Guid?",
+        "ApproverId": "Guid?",
+        "TeamMemberIds": "Guid[]?",
+        "SendToAllTeamMembers": "bool",
+        "VendorId": "Guid?",
+        "TemplateVariables": "Dictionary<string,string>?"
+      }
+    },
+
+    "sharedEnums": {
+      "UserRoleEnum": { "User": 0, "Vendor": 1, "Admin": 2 },
+      "RepeatTypeEnum": { "None": 0, "Daily": 1, "Weekly": 2, "Monthly": 3 },
+      "NotificationTypeEnum": { "ApprovalNeeded": 0, "PostScheduled": 1, "PerformanceAlert": 2, "AiSuggestion": 3, "SystemUpdate": 4 }
+    },
+
+    "pagination": {
+      "PaginationRequest": {
+        "Page": "int, default 1",
+        "PageSize": "int, default 10",
+        "SearchTerm": "string?",
+        "SortBy": "string?",
+        "SortDescending": "bool"
+      },
+      "PagedResult<T>": {
+        "Data": "T[]",
+        "TotalCount": "int",
+        "Page": "int",
+        "PageSize": "int",
+        "TotalPages": "int (computed)",
+        "HasNextPage": "bool (computed)",
+        "HasPreviousPage": "bool (computed)"
+      }
+    }
+  }
+}

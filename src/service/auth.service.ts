@@ -1,3 +1,4 @@
-// Re-export everything from the original auth service to preserve named exports
-export * from '../services/auth/auth-service';
-export { default } from '../services/auth/auth-service';
+import * as authService from "../services/auth/auth-service";
+
+export * from "../services/auth/auth-service";
+export default authService;
